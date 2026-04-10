@@ -23,55 +23,56 @@ public class Main {
 			new Studente("CHIARA", "SIGNANI"),
 			new Studente("OMAR", "ZHAR"),
 	};
-	
+
 	private static String DB_Path = "example.db";
+
 	/**
 	 * Metodo che fornisce la stringa di connessione
 	 * al database
-	 * @return Stringa di connessione da utilizzare 
-	 * per connettersi al database
+	 * 
+	 * @return Stringa di connessione da utilizzare
+	 *         per connettersi al database
 	 */
-	private static String GetConnectionString()
-	{
+	private static String GetConnectionString() {
 		return "jdbc:sqlite:" + DB_Path;
 	}
-	
-	private static String GetUsername()
-	{
+
+	private static String GetUsername() {
 		return null;
 	}
-	
-	private static String GetPassword()
-	{
+
+	private static String GetPassword() {
 		return null;
 	}
-	
-	
+
 	public static void main(String[] args) {
-		//Apre la connessione con il database
-		try (Connection conn = 
-				DriverManager.getConnection(
-						//Utilizzando la stringa di connessione
-						GetConnectionString(), 
-						//E nome utente e password se presenti
-						GetUsername(), GetPassword());)
-		{
+		// Apre la connessione con il database
+		try (Connection conn = DriverManager.getConnection(
+				// Utilizzando la stringa di connessione
+				GetConnectionString(),
+				// E nome utente e password se presenti
+				GetUsername(), GetPassword());) {
 			System.out.println("Connessione al database effettuata");
-			//Si assicura che non ci siano vecchi dati di esempio
+			// Si assicura che non ci siano vecchi dati di esempio
 			ClearDB(conn);
 			InitTestData(conn);
+
+			// Esegue una SELECT * sulla tabella studenti e stampa i risultati
+			PrintAllStudenti(conn);
+
 		} catch (SQLException e) {
-			//Se arriva qui significa che non è
-			//	riuscito a connettersi al database
+			// Se arriva qui significa che non è
+			// riuscito a connettersi al database
 			System.out.println("Errore durante la connessione al database");
 			e.printStackTrace();
 		}
-		
+
 	}
-	
+
 	/**
 	 * Metodo che si occupa di creare una tabella di esempio
 	 * chiamata studenti e metterci dentro qualche dato
+	 * 
 	 * @param conn Connessione da utilizzare
 	 */
 	private static void InitTestData(Connection conn) {
@@ -85,15 +86,15 @@ public class Main {
 		try (Statement stmt = conn.createStatement();) {
 			// Esegue la query per creare la tabella
 			stmt.execute(command);
-			
+
 			for (Studente studente : studenti) {
-				String insertQuery = "INSERT INTO studenti (nome,cognome) VALUES('"+ 
+				String insertQuery = "INSERT INTO studenti (nome,cognome) VALUES('" +
 						studente.getNome() +
-						"','" + 						studente.getCognome() +"');";
-				//Aggiunte l'insert fra i comandi da eseguire
+						"','" + studente.getCognome() + "');";
+				// Aggiunte l'insert fra i comandi da eseguire
 				stmt.addBatch(insertQuery);
 			}
-			//Aggiuge i vari studenti
+			// Aggiuge i vari studenti
 			stmt.executeBatch();
 		} catch (SQLException e) {
 			// Se arriva qui significa che c'è stato un errore
@@ -102,23 +103,45 @@ public class Main {
 			e.printStackTrace();
 		}
 	}
-	
+
 	/**
 	 * Comando che fa in modo di cancellare la tabella studenti
+	 * 
 	 * @param conn Connessione da utilizzare
 	 */
-	private static void ClearDB(Connection conn)
-	{
-		//Query necessaria a cancella la tabella di esempio
-		//	se presente
+	private static void ClearDB(Connection conn) {
+		// Query necessaria a cancella la tabella di esempio
+		// se presente
 		String command = "DROP TABLE IF EXISTS studenti";
-		try (Statement stmt = conn.createStatement();){
-			//Esegue la query
+		try (Statement stmt = conn.createStatement();) {
+			// Esegue la query
 			stmt.execute(command);
 		} catch (SQLException e) {
-			//Se arriva qui significa che c'è stato un errore
-			//	nella query
+			// Se arriva qui significa che c'è stato un errore
+			// nella query
 			System.out.println("Errore durante la pulizia del database");
+			e.printStackTrace();
+		}
+	}
+
+	/**
+	 * Esegue una SELECT * sulla tabella studenti e stampa i risultati
+	 * 
+	 * @param conn Connessione da utilizzare
+	 */
+	private static void PrintAllStudenti(Connection conn) {
+		String command = "SELECT matricola, nome, cognome FROM studenti";
+		try (Statement stmt = conn.createStatement();
+				ResultSet rs = stmt.executeQuery(command)) {
+			System.out.println("\nElenco studenti:");
+			while (rs.next()) {
+				int matricola = rs.getInt("matricola");
+				String nome = rs.getString("nome");
+				String cognome = rs.getString("cognome");
+				System.out.println(matricola + " - " + nome + " " + cognome);
+			}
+		} catch (SQLException e) {
+			System.out.println("Errore durante la lettura della tabella studenti");
 			e.printStackTrace();
 		}
 	}
